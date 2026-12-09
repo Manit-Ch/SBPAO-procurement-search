@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ค้นหาข่าวจัดซื้อจัดจ้างและสัญญา อบจ.สระบุรี</title>
+<style>
+  :root {
+    --bg:#0b1120; --card:#131c31; --input:#0f172a; --pri:#3b82f6; --pri-h:#2563eb;
+    --txt:#f1f5f9; --mut:#94a3b8; --bd:#26334d; --chip-bg:#1e293b; --chip-txt:#cbd5e1;
+    --badge-bg:#1e3a5f; --badge-txt:#93c5fd; --yr-bg:#1e293b; --yr-txt:#cbd5e1;
+    --mark-bg:#f59e0b; --mark-txt:#0f172a; --code-bg:#1e293b;
+  }
+  html[data-theme="light"] {
+    --bg:#f5f7fb; --card:#ffffff; --input:#ffffff; --pri:#1d4ed8; --pri-h:#1e40af;
+    --txt:#1e293b; --mut:#64748b; --bd:#e2e8f0; --chip-bg:#f1f5f9; --chip-txt:#334155;
+    --badge-bg:#eff6ff; --badge-txt:#1d4ed8; --yr-bg:#f1f5f9; --yr-txt:#475569;
+    --mark-bg:#fef08a; --mark-txt:#1e293b; --code-bg:#f1f5f9;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Sarabun','Segoe UI',sans-serif; background:var(--bg); color:var(--txt); transition:background .15s, color .15s; }
+  .wrap { max-width:1080px; margin:22px auto; padding:0 16px; }
+  .header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px; }
+  .header-info { flex:1 1 0; min-width:0; }
+  .header-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+  @media (max-width:720px){ .header { flex-wrap:wrap; } .header-actions { width:100%; justify-content:flex-end; } }
+  h1 { margin:0; font-size:22px; }
+  .dev-sub { font-size:12px; color:var(--mut); margin-top:4px; line-height:1.5; }
+  .dev-sub a { color:var(--pri); text-decoration:none; }
+  .dev-sub a:hover { text-decoration:underline; }
+  .meta { font-size:13px; color:var(--mut); margin-top:4px; }
+  .warn-banner { background:#450a0a; border:1px solid #991b1b; color:#fecaca; padding:8px 12px; border-radius:8px; margin-bottom:12px; font-size:13px; display:none; }
+  html[data-theme="light"] .warn-banner { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+  .panel { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+  .controls { display:grid; grid-template-columns:1fr 195px 120px auto; gap:10px; }
+  @media (max-width:760px){ .controls { grid-template-columns:1fr; } }
+  .search-box { position:relative; display:flex; align-items:center; }
+  .search-box input { width:100%; padding-right:34px; }
+  .clear-btn { position:absolute; right:8px; background:transparent; border:none; color:var(--mut); cursor:pointer; font-size:16px; padding:4px 6px; display:none; }
+  .clear-btn:hover { color:var(--txt); background:transparent; }
+  input, select, button { font:inherit; padding:10px 12px; border-radius:8px; border:1px solid var(--bd); background:var(--input); color:var(--txt); }
+  input::placeholder { color:var(--mut); }
+  input:focus, select:focus { outline:2px solid var(--pri); border-color:var(--pri); }
+  button.pri { background:var(--pri); color:#fff; border:none; cursor:pointer; font-weight:600; }
+  button.pri:hover { background:var(--pri-h); }
+  button.sec { background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); cursor:pointer; font-weight:600; white-space:nowrap; }
+  button.sec:hover { border-color:var(--pri); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center; }
+  .chip-label { font-size:12px; color:var(--mut); margin-right:2px; }
+  .chip { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--chip-bg); color:var(--chip-txt); border:1px solid var(--bd); cursor:pointer; }
+  .chip:hover { border-color:var(--pri); color:var(--pri); }
+  .tips { font-size:12px; color:var(--mut); margin-top:8px; line-height:1.5; }
+  .tips code { background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+  .stats { margin:12px 0; font-size:14px; color:var(--mut); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .item { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .item:hover { border-color:var(--pri); }
+  .title { font-size:15px; line-height:1.5; }
+  .badges { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; align-items:center; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:999px; background:var(--badge-bg); color:var(--badge-txt); }
+  .badge.yr { background:var(--yr-bg); color:var(--yr-txt); }
+  .src-link { font-size:12px; color:var(--mut); text-decoration:none; }
+  .src-link:hover { text-decoration:underline; color:var(--pri); }
+  .actions { display:flex; gap:6px; flex-shrink:0; }
+  .btn-pdf { white-space:nowrap; text-decoration:none; background:#dc2626; color:#fff; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
+  .btn-pdf:hover { background:#b91c1c; }
+  .btn-copy { white-space:nowrap; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; }
+  .btn-copy:hover { border-color:var(--pri); }
+  .empty { text-align:center; padding:36px 16px; color:var(--mut); background:var(--card); border:1px dashed var(--bd); border-radius:10px; }
+  .footer { margin-top:24px; padding-top:14px; border-top:1px solid var(--bd); font-size:12px; color:var(--mut); line-height:1.6; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+  mark { background:var(--mark-bg); color:var(--mark-txt); padding:0 3px; border-radius:3px; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="header-info">
+      <h1>ค้นหาข่าวจัดซื้อจัดจ้างและสัญญา อบจ.สระบุรี</h1>
+      <div class="dev-sub">
+        สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี · ผู้พัฒนา: นายมานิตย์ ชูศรีจันทร์ (วิศวกรโยธาชำนาญการ)<br>
+        แจ้งปัญหาการใช้งาน โทร. <a href="tel:0969797458">0969797458</a>
+        · LINE (เพิ่มเพื่อนด้วยเบอร์): <strong>0840107035</strong>
+      </div>
+      <div class="meta" id="meta">กำลังโหลดข้อมูล...</div>
+    </div>
+    <div class="header-actions">
+      <button class="sec" id="themeBtn" onclick="toggleTheme()">☀️ โหมดสว่าง</button>
+      <button class="sec" id="refreshBtn" onclick="loadData(true)">อัปเดตข้อมูลล่าสุดจากเว็บ</button>
+    </div>
+  </div>
+  <div id="warnBanner" class="warn-banner"></div>
+  <div class="panel">
+    <div class="controls">
+      <div class="search-box">
+        <input id="q" type="text" placeholder="พิมพ์คำค้น เช่น โคกแค หนองถ่านใต้, ก่อสร้างถนน 2567..." autofocus>
+        <button id="clearBtn" class="clear-btn" title="ล้างคำค้น (Esc)" onclick="clearQuery()">✕</button>
+      </div>
+      <select id="docType">
+        <option value="">ทุกประเภทเอกสาร</option>
+        <option value="สำเนาสัญญา">สำเนาสัญญา</option>
+        <option value="ผู้ชนะ">ประกาศผู้ชนะ</option>
+        <option value="ประกาศประกวดราคา">ประกาศประกวดราคา</option>
+        <option value="ร่างประกาศ">ร่างประกาศ</option>
+        <option value="ราคากลาง">ราคากลาง</option>
+        <option value="เผยแพร่แผน">เผยแพร่แผน</option>
+        <option value="ยกเลิกประกาศ">ยกเลิกประกาศ</option>
+      </select>
+      <select id="year"><option value="">ทุกปี</option></select>
+      <button class="pri" onclick="doSearch()">ค้นหา</button>
+    </div>
+    <div class="chips">
+      <span class="chip-label">ค้นด่วน:</span>
+      <button class="chip" onclick="quickFilter('','สำเนาสัญญา')">เฉพาะสำเนาสัญญา</button>
+      <button class="chip" onclick="quickFilter('ก่อสร้างถนน','')">ก่อสร้างถนน</button>
+      <button class="chip" onclick="quickFilter('ลาดยาง','')">ถนนลาดยาง</button>
+      <button class="chip" onclick="quickFilter('คอนกรีต','')">ถนนคอนกรีต</button>
+      <button class="chip" onclick="quickFilter('e-bidding','')">e-bidding</button>
+      <button class="chip" onclick="quickFilter('เฉพาะเจาะจง','')">เฉพาะเจาะจง</button>
+    </div>
+    <div class="tips">
+      เคล็ดลับ: พิมพ์หลายคำคั่นด้วยเว้นวรรคได้ (เช่น <code>โคกแค 2567</code>) | ใช้ <code>|</code> แทนคำว่า หรือ (<code>โคกแค | หนองน้ำส้ม</code>) | ใช้ <code>-</code> เพื่อตัดคำ (<code>โคกแค -ยกเลิก</code>) | กด <code>/</code> เพื่อพิมพ์ค้นหา
+    </div>
+  </div>
+  <div class="stats"><span id="count"></span></div>
+  <div class="list" id="results"></div>
+  <footer class="footer">
+    <div>
+      ผู้พัฒนาโปรแกรม: นายมานิตย์ ชูศรีจันทร์ ตำแหน่ง วิศวกรโยธาชำนาญการ · สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี<br>
+      แจ้งปัญหาการใช้งาน โทร. <a href="tel:0969797458" style="color:var(--pri)">0969797458</a> | LINE (เพิ่มเพื่อนด้วยเบอร์): 0840107035
+    </div>
+    <div>ข้อมูลจาก <a href="https://www.saraburipao.go.th/home/" target="_blank" rel="noopener" style="color:var(--pri)">saraburipao.go.th</a> (อัปเดตอัตโนมัติผ่าน GitHub Actions)</div>
+  </footer>
+</div>
+<script>
+const THAI_DIGITS = {'๐':'0','๑':'1','๒':'2','๓':'3','๔':'4','๕':'5','๖':'6','๗':'7','๘':'8','๙':'9'};
+const DASH_CHARS = {'–':'-','—':'-','−':'-','‐':'-','‑':'-'};
+
+let ALL_ITEMS = [];
+let DATA_UPDATED_AT = '-';
+let timer = null;
+
+const qEl = document.getElementById('q');
+const dtEl = document.getElementById('docType');
+const yrEl = document.getElementById('year');
+const clearBtn = document.getElementById('clearBtn');
+const themeBtn = document.getElementById('themeBtn');
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('saraburipao_theme', theme);
+  themeBtn.textContent = theme === 'dark' ? '☀️ โหมดสว่าง' : '🌙 โหมดมืด';
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+applyTheme(localStorage.getItem('saraburipao_theme') || 'dark');
+
+function normalizeText(raw) {
+  let s = String(raw || '').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\u00ad\xa0]/g, ' ');
+  if (s.normalize) s = s.normalize('NFC');
+  s = s.replace(/\u0e4d\u0e32/g, '\u0e33');
+  s = s.replace(/[๐-๙]/g, c => THAI_DIGITS[c] || c);
+  s = s.replace(/[–—−‐‑]/g, c => DASH_CHARS[c] || '-');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function expandThaiAbbrev(raw) {
+  let s = normalizeText(raw).toLowerCase();
+  s = s.replace(/(^|[\s(/])ต\.\s*(?!ค\.)/g, '$1ตำบล');
+  s = s.replace(/(^|[\s(/])อ\.\s*/g, '$1อำเภอ');
+  s = s.replace(/(^|[\s(/])จ\.\s*/g, '$1จังหวัด');
+  s = s.replace(/(^|[\s(/])หมู่ที่\s*(\d+)/g, '$1หมู่ที่ $2');
+  s = s.replace(/(^|[\s(/])หมู่\s*(\d+)/g, '$1หมู่ที่ $2');
+  s = s.replace(/(^|[\s(/])ม\.(?!ค\.|ย\.)\s*(\d+)/g, '$1หมู่ที่ $2');
+  s = s.replace(/อบจ\./g, 'องค์การบริหารส่วนจังหวัด');
+  s = s.replace(/รพ\.?\s*สต\./g, 'โรงพยาบาลส่งเสริมสุขภาพตำบล');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function makeForms(raw) {
+  const exp = expandThaiAbbrev(raw);
+  const cmp = exp.replace(/[\s\-_./,()]+/g, '');
+  return [exp, cmp];
+}
+
+function tokenizeGroup(groupStr) {
+  const inc = [];
+  const exc = [];
+  const matches = groupStr.match(/(-?"[^"]+"|\S+)/g) || [];
+  for (let tok of matches) {
+    tok = tok.replace(/^[,;\s]+|[,;\s]+$/g, '');
+    if (!tok) continue;
+    let isExc = false;
+    if (tok.startsWith('-') && tok.length > 1) {
+      isExc = true;
+      tok = tok.slice(1);
+    }
+    tok = tok.replace(/^"+|"+$/g, '').replace(/^[,;\s]+|[,;\s]+$/g, '');
+    if (!tok || /^[-.,;/()[\]{}*+?^$|\\]+$/.test(tok)) continue;
+    (isExc ? exc : inc).push(makeForms(tok));
+  }
+  return [inc, exc];
+}
+
+function parseQuery(query) {
+  const norm = normalizeText(query);
+  if (!norm) return [];
+  const rawGroups = norm.split(/\s*\|\s*|\s+OR\s+/);
+  const groups = [];
+  for (const g of rawGroups) {
+    const [inc, exc] = tokenizeGroup(g);
+    if (inc.length || exc.length) groups.push([inc, exc]);
+  }
+  return groups;
+}
+
+function termInForms(forms, blobExp, blobCmp) {
+  const [tExp, tCmp] = forms;
+  if (!tExp && !tCmp) return true;
+  if (tExp && blobExp.includes(tExp)) return true;
+  if (tCmp && blobCmp.includes(tCmp)) return true;
+  return false;
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function highlight(text, query) {
+  const raw = String(text || '');
+  const cleaned = String(query || '').replace(/["|,;]/g, ' ');
+  const terms = [...new Set(cleaned.split(/\s+/).map(t => t.trim()).filter(t => t && !t.startsWith('-')))];
+  if (!terms.length) return esc(raw);
+  const escaped = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean);
+  if (!escaped.length) return esc(raw);
+  const re = new RegExp('(' + escaped.join('|') + ')', 'gi');
+  let out = '';
+  let last = 0;
+  for (const m of raw.matchAll(re)) {
+    const idx = m.index ?? 0;
+    if (idx > last) out += esc(raw.slice(last, idx));
+    out += '<mark>' + esc(m[0]) + '</mark>';
+    last = idx + m[0].length;
+  }
+  if (last < raw.length) out += esc(raw.slice(last));
+  return out;
+}
+
+async function copyUrl(url, btn) {
+  try {
+    await navigator.clipboard.writeText(url);
+    const old = btn.textContent;
+    btn.textContent = 'คัดลอกแล้ว ✓';
+    setTimeout(() => btn.textContent = old, 1400);
+  } catch {
+    prompt('คัดลอกลิงก์ PDF:', url);
+  }
+}
+
+function clearQuery() {
+  qEl.value = '';
+  clearBtn.style.display = 'none';
+  doSearch();
+  qEl.focus();
+}
+
+function quickFilter(qVal, dtVal) {
+  if (qVal) qEl.value = qVal;
+  if (dtVal !== undefined && dtVal !== '') dtEl.value = dtVal;
+  clearBtn.style.display = qEl.value ? 'block' : 'none';
+  doSearch();
+}
+
+function doSearch() {
+  const qVal = qEl.value;
+  const dtVal = dtEl.value;
+  const yrVal = yrEl.value;
+  const [dtExp, dtCmp] = dtVal ? makeForms(dtVal) : ['', ''];
+  const groups = parseQuery(qVal);
+
+  const matches = [];
+  for (const it of ALL_ITEMS) {
+    if (yrVal && it.year_be !== yrVal) continue;
+    if (dtExp && !it._tExp.includes(dtExp) && (!dtCmp || !it._tCmp.includes(dtCmp))) continue;
+    if (groups.length) {
+      let ok = false;
+      for (const [inc, exc] of groups) {
+        if (inc.length && !inc.every(f => termInForms(f, it._bExp, it._bCmp))) continue;
+        if (exc.length && exc.some(f => termInForms(f, it._bExp, it._bCmp))) continue;
+        ok = true;
+        break;
+      }
+      if (!ok) continue;
+    }
+    matches.push(it);
+  }
+
+  document.getElementById('count').textContent =
+    `พบ ${matches.length.toLocaleString()} รายการ` + (matches.length > 200 ? ' (แสดงสูงสุด 200 รายการ)' : '');
+
+  const list = document.getElementById('results');
+  if (!matches.length) {
+    list.innerHTML = `<div class="empty">ไม่พบรายการที่ตรงกับคำค้นหา ลองลดคำค้นหรือเปลี่ยนตัวกรองปี/ประเภทเอกสารดูครับ</div>`;
+    return;
+  }
+
+  list.innerHTML = matches.slice(0, 200).map(it => `
+    <div class="item">
+      <div>
+        <div class="title">${highlight(it.title, qVal)}</div>
+        <div class="badges">
+          <span class="badge yr">ปี ${esc(it.year_be)} (${esc(it.period)})</span>
+          ${it.date ? `<span class="badge">${esc(it.date)}</span>` : ''}
+          ${it.source_url ? `<a class="src-link" href="${esc(it.source_url)}" target="_blank" rel="noopener">หน้าเว็บต้นทาง ↗</a>` : ''}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-copy" onclick="copyUrl('${esc(it.pdf_url)}', this)">คัดลอกลิงก์</button>
+        <a class="btn-pdf" href="${esc(it.pdf_url)}" target="_blank" rel="noopener">เปิด PDF</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadData(forceReload = false) {
+  const btn = document.getElementById('refreshBtn');
+  const warnEl = document.getElementById('warnBanner');
+  btn.disabled = true;
+  if (forceReload) btn.textContent = 'กำลังโหลด...';
+  try {
+    const res = await fetch('data.json' + (forceReload ? '?t=' + Date.now() : ''));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    DATA_UPDATED_AT = data.updated_at || '-';
+    ALL_ITEMS = (data.items || []).map(raw => {
+      const title = normalizeText(raw.title);
+      const year_be = normalizeText(raw.year_be);
+      const period = normalizeText(raw.period);
+      const date = normalizeText(raw.date);
+      const [tExp, tCmp] = makeForms(title);
+      const [bExp, bCmp] = makeForms(`${title} ${year_be} ${period} ${date}`);
+      return {
+        title,
+        pdf_url: raw.pdf_url || '',
+        date,
+        period,
+        year_be,
+        source_url: raw.source_url || '',
+        _tExp: tExp,
+        _tCmp: tCmp,
+        _bExp: bExp,
+        _bCmp: bCmp,
+      };
+    });
+
+    const years = [...new Set(ALL_ITEMS.map(x => x.year_be).filter(Boolean))].sort().reverse();
+    const nextKey = years.join(',');
+    if (yrEl.dataset.yearsKey !== nextKey) {
+      const prev = yrEl.value;
+      yrEl.innerHTML = '<option value="">ทุกปี</option>';
+      for (const y of years) {
+        const opt = document.createElement('option');
+        opt.value = y; opt.textContent = 'ปี ' + y;
+        yrEl.appendChild(opt);
+      }
+      yrEl.value = years.includes(prev) ? prev : '';
+      yrEl.dataset.yearsKey = nextKey;
+    }
+
+    document.getElementById('meta').textContent =
+      `อัปเดตล่าสุด: ${DATA_UPDATED_AT} | ข้อมูลทั้งหมด ${ALL_ITEMS.length.toLocaleString()} รายการ`;
+    warnEl.style.display = 'none';
+    doSearch();
+  } catch (err) {
+    warnEl.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+    warnEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'อัปเดตข้อมูลล่าสุดจากเว็บ';
+  }
+}
+
+qEl.addEventListener('input', () => {
+  clearBtn.style.display = qEl.value ? 'block' : 'none';
+  clearTimeout(timer);
+  timer = setTimeout(doSearch, 120);
+});
+dtEl.addEventListener('change', doSearch);
+yrEl.addEventListener('change', doSearch);
+qEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+  if (e.key === 'Escape') clearQuery();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== qEl) {
+    e.preventDefault();
+    qEl.focus();
+  }
+});
+
+loadData(false);
+</script>
+</body>
+</html>

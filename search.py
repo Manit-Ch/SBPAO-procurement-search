@@ -515,8 +515,10 @@ HTML_PAGE = """<!doctype html>
   * { box-sizing:border-box; }
   body { margin:0; font-family:'Sarabun','Segoe UI',sans-serif; background:var(--bg); color:var(--txt); transition:background .15s, color .15s; }
   .wrap { max-width:1080px; margin:22px auto; padding:0 16px; }
-  .header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
-  .header-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px; }
+  .header-info { flex:1 1 0; min-width:0; }
+  .header-actions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+  @media (max-width:720px){ .header { flex-wrap:wrap; } .header-actions { width:100%; justify-content:flex-end; } }
   h1 { margin:0; font-size:22px; }
   .meta { font-size:13px; color:var(--mut); margin-top:2px; }
   .status-pill { display:inline-block; margin-left:8px; padding:2px 8px; border-radius:999px; font-size:12px; background:#78350f; color:#fde68a; }
@@ -569,11 +571,11 @@ HTML_PAGE = """<!doctype html>
 <body>
 <div class="wrap">
   <div class="header">
-    <div>
+    <div class="header-info">
       <h1>ค้นหาข่าวจัดซื้อจัดจ้างและสัญญา อบจ.สระบุรี</h1>
       <div class="dev-sub">
-        สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี · ผู้พัฒนา: นายมานิตย์ ชูศรีจันทร์ (วิศวกรโยธาชำนาญการ)
-        · แจ้งปัญหาการใช้งาน โทร. <a href="tel:0969797458">0969797458</a>
+        สำนักช่าง องค์การบริหารส่วนจังหวัดสระบุรี · ผู้พัฒนา: นายมานิตย์ ชูศรีจันทร์ (วิศวกรโยธาชำนาญการ)<br>
+        แจ้งปัญหาการใช้งาน โทร. <a href="tel:0969797458">0969797458</a>
         · LINE (เพิ่มเพื่อนด้วยเบอร์): <strong>0840107035</strong>
       </div>
       <div class="meta">
@@ -990,6 +992,7 @@ def main() -> None:
     parser.add_argument("--all-years", action="store_true", help="รวมคลังข่าวย้อนหลังปี 2561-2565 ด้วย (ค่าเริ่มต้น: รวมทั้งหมด)")
     parser.add_argument("--web", action="store_true", help="เปิดหน้าเว็บค้นหาในเบราว์เซอร์")
     parser.add_argument("--port", type=int, default=8765, help="พอร์ตสำหรับโหมด --web (ค่าเริ่มต้น 8765)")
+    parser.add_argument("--export-json", default="", help="ส่งออกไฟล์ JSON ขนาดกะทัดรัด (เช่น docs/data.json สำหรับ GitHub Pages)")
     args = parser.parse_args()
 
     include_old = not args.recent_only
@@ -1010,6 +1013,16 @@ def main() -> None:
     )
     if warning:
         print(f"[แจ้งเตือน] {warning}", file=sys.stderr)
+
+    if args.export_json:
+        out_path = Path(args.export_json)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps(data, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        print(f"ส่งออกข้อมูลไปยัง {out_path} เรียบร้อย ({data['total']} รายการ)")
+        return
 
     query_str = " ".join(args.query)
     matches = search_items(data["items"], query_str, args.type, args.year)
