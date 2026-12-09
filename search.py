@@ -27,7 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -36,6 +36,7 @@ ARCHIVE_ALL_URL = "https://www.saraburipao.go.th/home/news-archive"
 CACHE_FILE = Path(__file__).parent / "cache.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SaraburiPAO-Search/2.0"
 DEFAULT_MAX_AGE_HOURS = 12.0
+TH_TZ = timezone(timedelta(hours=7))
 
 THAI_DIGITS = str.maketrans("๐๑๒๓๔๕๖๗๘๙", "0123456789")
 DASH_CHARS = str.maketrans({"–": "-", "—": "-", "−": "-", "‐": "-", "‑": "-"})
@@ -267,7 +268,7 @@ def build_index(
             raise RuntimeError("ไม่พบรายการข่าวจัดซื้อจัดจ้างจากเว็บไซต์ (โครงสร้างหน้าเว็บอาจเปลี่ยนแปลง)")
 
         data: dict[str, Any] = {
-            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "updated_at": datetime.now(TH_TZ).strftime("%Y-%m-%d %H:%M:%S"),
             "total": len(deduped),
             "warnings": errors[:10],
             "items": deduped,
@@ -335,7 +336,9 @@ def is_cache_stale(
         updated_dt = datetime.strptime(updated_str, "%Y-%m-%d %H:%M:%S")
     except ValueError:
         return True
-    current_dt = now or datetime.now()
+    current_dt = now or datetime.now(TH_TZ).replace(tzinfo=None)
+    if current_dt.tzinfo is not None:
+        current_dt = current_dt.astimezone(TH_TZ).replace(tzinfo=None)
     return (current_dt - updated_dt) >= timedelta(hours=max_age_hours)
 
 
@@ -729,7 +732,7 @@ async function doSearch() {
     const data = await res.json();
 
     document.getElementById('meta').textContent =
-      `อัปเดตล่าสุด: ${data.updated_at || '-'} | ข้อมูลทั้งหมด ${(data.total || 0).toLocaleString()} รายการ`;
+      `อัปเดตล่าสุด: ${data.updated_at ? data.updated_at + ' น.' : '-'} | ข้อมูลทั้งหมด ${(data.total || 0).toLocaleString()} รายการ`;
 
     const pill = document.getElementById('refreshPill');
     pill.style.display = data.refreshing ? 'inline-block' : 'none';

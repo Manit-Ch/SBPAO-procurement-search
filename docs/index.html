@@ -85,7 +85,7 @@
     </div>
     <div class="header-actions">
       <button class="sec" id="themeBtn" onclick="toggleTheme()">☀️ โหมดสว่าง</button>
-      <button class="sec" id="refreshBtn" onclick="loadData(true)">อัปเดตข้อมูลล่าสุดจากเว็บ</button>
+      <button class="sec" id="refreshBtn" title="โหลดข้อมูลล่าสุดจากไฟล์ที่อัปเดตบน GitHub" onclick="loadData(true)">🔄 รีโหลดข้อมูล</button>
     </div>
   </div>
   <div id="warnBanner" class="warn-banner"></div>
@@ -369,7 +369,7 @@ async function loadData(forceReload = false) {
     }
 
     document.getElementById('meta').textContent =
-      `อัปเดตล่าสุด: ${DATA_UPDATED_AT} | ข้อมูลทั้งหมด ${ALL_ITEMS.length.toLocaleString()} รายการ`;
+      `อัปเดตล่าสุด: ${DATA_UPDATED_AT !== '-' ? DATA_UPDATED_AT + ' น. (เวลาไทย)' : '-'} | ข้อมูลทั้งหมด ${ALL_ITEMS.length.toLocaleString()} รายการ`;
     warnEl.style.display = 'none';
     doSearch();
   } catch (err) {
@@ -377,7 +377,7 @@ async function loadData(forceReload = false) {
     warnEl.style.display = 'block';
   } finally {
     btn.disabled = false;
-    btn.textContent = 'อัปเดตข้อมูลล่าสุดจากเว็บ';
+    btn.textContent = '🔄 รีโหลดข้อมูล';
   }
 }
 
