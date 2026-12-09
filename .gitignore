@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+.pytest_cache/
+cache.json
+cache.json.tmp
