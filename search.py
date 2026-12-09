@@ -100,7 +100,8 @@ def clean_html_text(raw: str) -> str:
 
 
 def sanitize_pdf_filename(title: str, pdf_url: str) -> str:
-    clean = re.sub(r'[\\/:*?"<>|\r\n]+', " ", normalize_text(title)).strip(" .")
+    clean = re.sub(r'[\\/:*?"<>|\r\n]+', " ", normalize_text(title))
+    clean = WHITESPACE_RE.sub(" ", clean).strip(" .")
     if not clean:
         base = Path(urllib.parse.urlparse(pdf_url).path).stem or "document"
         clean = re.sub(r'[\\/:*?"<>|\r\n]+', "_", base)
