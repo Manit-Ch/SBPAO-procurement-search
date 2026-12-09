@@ -621,7 +621,7 @@ HTML_PAGE = """<!doctype html>
       <button class="chip" onclick="quickFilter('เฉพาะเจาะจง','')">เฉพาะเจาะจง</button>
     </div>
     <div class="tips">
-      💡 <strong>วิธีค้นหา:</strong> พิมพ์หลายคำคั่นด้วยเว้นวรรค เช่น <code>"โคกแค 2567"</code>, หาอย่างใดอย่างหนึ่งใช้ <code>"|"</code> เช่น <code>"โคกแค | หนองน้ำส้ม"</code>, ไม่เอาคำไหนให้ใส่ <code>"-"</code> นำหน้า เช่น <code>"โคกแค -ยกเลิก"</code>, กดปุ่ม <code>"/"</code> เพื่อเริ่มพิมพ์ค้นหา
+      💡 <strong>วิธีค้นหา:</strong> พิมพ์หลายคำคั่นด้วยเว้นวรรค เช่น <code>โคกแค 2567</code>, หาอย่างใดอย่างหนึ่งใช้ <code>|</code> เช่น <code>โคกแค | หนองน้ำส้ม</code>, ตัดคำที่ไม่ต้องการใช้ <code>-</code> เช่น <code>โคกแค -ยกเลิก</code>, กด <code>/</code> เพื่อเริ่มพิมพ์ค้นหา
     </div>
   </div>
   <div class="stats"><span id="count"></span></div>
