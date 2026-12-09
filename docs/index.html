@@ -329,7 +329,8 @@ async function loadData(forceReload = false) {
   btn.disabled = true;
   if (forceReload) btn.textContent = 'กำลังโหลด...';
   try {
-    const res = await fetch('data.json' + (forceReload ? '?t=' + Date.now() : ''));
+    const cacheBust = forceReload ? Date.now() : Math.floor(Date.now() / 60000);
+    const res = await fetch('data.json?t=' + cacheBust, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     DATA_UPDATED_AT = data.updated_at || '-';
