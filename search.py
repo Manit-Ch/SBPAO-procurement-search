@@ -99,29 +99,6 @@ def clean_html_text(raw: str) -> str:
     return normalize_text(text)
 
 
-def sanitize_pdf_filename(title: str, pdf_url: str) -> str:
-    clean = re.sub(r'[\\/:*?"<>|\r\n]+', " ", normalize_text(title))
-    clean = WHITESPACE_RE.sub(" ", clean).strip(" .")
-    if not clean:
-        base = Path(urllib.parse.urlparse(pdf_url).path).stem or "document"
-        clean = re.sub(r'[\\/:*?"<>|\r\n]+', "_", base)
-    clean = clean[:110].strip(" .")
-    if not clean.lower().endswith(".pdf"):
-        clean += ".pdf"
-    return clean
-
-
-def is_allowed_pdf_url(pdf_url: str) -> bool:
-    try:
-        parsed = urllib.parse.urlparse(pdf_url)
-    except Exception:
-        return False
-    if parsed.scheme not in ("http", "https"):
-        return False
-    host = (parsed.hostname or "").lower()
-    return host == "saraburipao.go.th" or host.endswith(".saraburipao.go.th")
-
-
 def fetch_html(url: str, timeout: int = 20) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -806,7 +783,6 @@ async function doSearch() {
           </div>
         </div>
         <div class="actions">
-          <a class="btn-copy" href="/api/download?url=${encodeURIComponent(it.pdf_url)}&title=${encodeURIComponent(it.title)}">⬇ ดาวน์โหลด</a>
           <a class="btn-pdf" href="${esc(it.pdf_url)}" target="_blank" rel="noopener">เปิด PDF</a>
         </div>
       </div>
@@ -945,32 +921,6 @@ def create_web_app(
                     "warning": warning,
                     "items": matches[:200],
                 })
-                return
-
-            if parsed.path == "/api/download":
-                qs = urllib.parse.parse_qs(parsed.query)
-                pdf_url = qs.get("url", [""])[0]
-                title = qs.get("title", [""])[0]
-                if not is_allowed_pdf_url(pdf_url):
-                    self._send_json(400, {"error": "URL ไม่อยู่ในโดเมน saraburipao.go.th"})
-                    return
-                try:
-                    req = urllib.request.Request(pdf_url, headers={"User-Agent": USER_AGENT})
-                    with urllib.request.urlopen(req, timeout=30) as resp:
-                        pdf_bytes = resp.read()
-                    fname = sanitize_pdf_filename(title, pdf_url)
-                    encoded_fname = urllib.parse.quote(fname)
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/pdf")
-                    self.send_header(
-                        "Content-Disposition",
-                        f"attachment; filename=\"document.pdf\"; filename*=UTF-8''{encoded_fname}",
-                    )
-                    self.send_header("Content-Length", str(len(pdf_bytes)))
-                    self.end_headers()
-                    self.wfile.write(pdf_bytes)
-                except Exception as exc:
-                    self._send_json(502, {"error": f"ดาวน์โหลดไฟล์ไม่สำเร็จ: {exc}"})
                 return
 
             self.send_error(404)

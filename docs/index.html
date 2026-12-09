@@ -247,41 +247,6 @@ function highlight(text, query) {
   return out;
 }
 
-function sanitizeFileName(title, url) {
-  let clean = String(title || '').replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '');
-  if (!clean) {
-    clean = (String(url || '').split('/').pop() || 'document.pdf').split('?')[0];
-  }
-  clean = clean.slice(0, 110).replace(/[.\s]+$/g, '');
-  if (!clean.toLowerCase().endsWith('.pdf')) clean += '.pdf';
-  return clean;
-}
-
-async function downloadPdf(url, title, btn) {
-  const old = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'กำลังโหลด...';
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const blob = await res.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = sanitizeFileName(title, url);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-  } catch {
-    // เว็บต้นทางไม่อนุญาตให้ดาวน์โหลดข้ามโดเมนโดยตรง จึงเปิดแท็บ PDF ให้กดบันทึกจากเบราว์เซอร์แทน
-    window.open(url, '_blank', 'noopener');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = old;
-  }
-}
-
 function clearQuery() {
   qEl.value = '';
   clearBtn.style.display = 'none';
@@ -340,7 +305,6 @@ function doSearch() {
         </div>
       </div>
       <div class="actions">
-        <button class="btn-copy" data-url="${esc(it.pdf_url)}" data-title="${esc(it.title)}" onclick="downloadPdf(this.dataset.url, this.dataset.title, this)">⬇ ดาวน์โหลด</button>
         <a class="btn-pdf" href="${esc(it.pdf_url)}" target="_blank" rel="noopener">เปิด PDF</a>
       </div>
     </div>
