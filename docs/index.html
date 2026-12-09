@@ -64,7 +64,7 @@
   .actions { display:flex; gap:6px; flex-shrink:0; }
   .btn-pdf { white-space:nowrap; text-decoration:none; background:#dc2626; color:#fff; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
   .btn-pdf:hover { background:#b91c1c; }
-  .btn-copy { white-space:nowrap; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; }
+  .btn-copy { white-space:nowrap; text-decoration:none; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; font-weight:600; }
   .btn-copy:hover { border-color:var(--pri); }
   .empty { text-align:center; padding:36px 16px; color:var(--mut); background:var(--card); border:1px dashed var(--bd); border-radius:10px; }
   .footer { margin-top:24px; padding-top:14px; border-top:1px solid var(--bd); font-size:12px; color:var(--mut); line-height:1.6; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
@@ -247,14 +247,38 @@ function highlight(text, query) {
   return out;
 }
 
-async function copyUrl(url, btn) {
+function sanitizeFileName(title, url) {
+  let clean = String(title || '').replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '');
+  if (!clean) {
+    clean = (String(url || '').split('/').pop() || 'document.pdf').split('?')[0];
+  }
+  clean = clean.slice(0, 110).replace(/[.\s]+$/g, '');
+  if (!clean.toLowerCase().endsWith('.pdf')) clean += '.pdf';
+  return clean;
+}
+
+async function downloadPdf(url, title, btn) {
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'กำลังโหลด...';
   try {
-    await navigator.clipboard.writeText(url);
-    const old = btn.textContent;
-    btn.textContent = 'คัดลอกแล้ว ✓';
-    setTimeout(() => btn.textContent = old, 1400);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = sanitizeFileName(title, url);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
   } catch {
-    prompt('คัดลอกลิงก์ PDF:', url);
+    // เว็บต้นทางไม่อนุญาตให้ดาวน์โหลดข้ามโดเมนโดยตรง จึงเปิดแท็บ PDF ให้กดบันทึกจากเบราว์เซอร์แทน
+    window.open(url, '_blank', 'noopener');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
   }
 }
 
@@ -316,7 +340,7 @@ function doSearch() {
         </div>
       </div>
       <div class="actions">
-        <button class="btn-copy" onclick="copyUrl('${esc(it.pdf_url)}', this)">คัดลอกลิงก์</button>
+        <button class="btn-copy" data-url="${esc(it.pdf_url)}" data-title="${esc(it.title)}" onclick="downloadPdf(this.dataset.url, this.dataset.title, this)">⬇ ดาวน์โหลด</button>
         <a class="btn-pdf" href="${esc(it.pdf_url)}" target="_blank" rel="noopener">เปิด PDF</a>
       </div>
     </div>

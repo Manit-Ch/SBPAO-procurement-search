@@ -320,6 +320,20 @@ class TestWebServer(unittest.TestCase):
                 with urllib.request.urlopen(req) as resp:
                     res = json.loads(resp.read().decode("utf-8"))
                     self.assertTrue(res["ok"])
+
+                # ทดสอบความปลอดภัย /api/download (ต้องปฏิเสธโดเมนภายนอก)
+                self.assertTrue(search.is_allowed_pdf_url("https://archive.saraburipao.go.th/2024/10/1244.pdf"))
+                self.assertFalse(search.is_allowed_pdf_url("https://evil.example.com/x.pdf"))
+                self.assertFalse(search.is_allowed_pdf_url("http://127.0.0.1:8765/cache.json"))
+                self.assertEqual(
+                    search.sanitize_pdf_filename('สำเนาสัญญา: ทดสอบ/1', "https://archive.saraburipao.go.th/1.pdf"),
+                    "สำเนาสัญญา ทดสอบ 1.pdf",
+                )
+                bad_dl = urllib.parse.quote("https://evil.example.com/a.pdf")
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(f"{base}/api/download?url={bad_dl}")
+                self.assertEqual(ctx.exception.code, 400)
+                ctx.exception.close()
             finally:
                 srv.shutdown()
                 srv.server_close()
