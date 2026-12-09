@@ -309,6 +309,7 @@ class TestWebServer(unittest.TestCase):
                     res = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(res["matches"], 1)
                     self.assertEqual(res["years"], ["2570", "2569"])
+                    self.assertEqual(res["items"][0]["source_url"], "https://www.saraburipao.go.th/home/news?ym=2026-12")
 
                 weird_q = urllib.parse.quote("<script>alert(1)</script> (.*?) [")
                 with urllib.request.urlopen(f"{base}/api/search?q={weird_q}") as resp:

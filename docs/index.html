@@ -54,18 +54,17 @@
   .stats { margin:12px 0; font-size:14px; color:var(--mut); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
   .list { display:flex; flex-direction:column; gap:8px; }
   .item { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  @media (max-width:760px){ .item { flex-direction:column; align-items:stretch; } .actions { justify-content:flex-end; flex-wrap:wrap; } }
   .item:hover { border-color:var(--pri); }
   .title { font-size:15px; line-height:1.5; }
   .badges { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; align-items:center; }
   .badge { font-size:12px; padding:2px 8px; border-radius:999px; background:var(--badge-bg); color:var(--badge-txt); }
   .badge.yr { background:var(--yr-bg); color:var(--yr-txt); }
-  .src-link { font-size:12px; color:var(--mut); text-decoration:none; }
-  .src-link:hover { text-decoration:underline; color:var(--pri); }
-  .actions { display:flex; gap:6px; flex-shrink:0; }
+  .actions { display:flex; gap:6px; flex-shrink:0; align-items:center; }
   .btn-pdf { white-space:nowrap; text-decoration:none; background:#dc2626; color:#fff; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
   .btn-pdf:hover { background:#b91c1c; }
-  .btn-copy { white-space:nowrap; text-decoration:none; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; font-weight:600; }
-  .btn-copy:hover { border-color:var(--pri); }
+  .btn-copy, .btn-src { white-space:nowrap; text-decoration:none; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; font-weight:600; }
+  .btn-copy:hover, .btn-src:hover { border-color:var(--pri); color:var(--pri); }
   .empty { text-align:center; padding:36px 16px; color:var(--mut); background:var(--card); border:1px dashed var(--bd); border-radius:10px; }
   .footer { margin-top:24px; padding-top:14px; border-top:1px solid var(--bd); font-size:12px; color:var(--mut); line-height:1.6; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
   mark { background:var(--mark-bg); color:var(--mark-txt); padding:0 3px; border-radius:3px; font-weight:600; }
@@ -156,10 +155,15 @@ function toggleTheme() {
 }
 applyTheme(localStorage.getItem('saraburipao_theme') || 'dark');
 
-function normalizeText(raw) {
+function cleanDisplayText(raw) {
   let s = String(raw || '').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\u00ad\xa0]/g, ' ');
   if (s.normalize) s = s.normalize('NFC');
   s = s.replace(/\u0e4d\u0e32/g, '\u0e33');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function normalizeText(raw) {
+  let s = cleanDisplayText(raw);
   s = s.replace(/[๐-๙]/g, c => THAI_DIGITS[c] || c);
   s = s.replace(/[–—−‐‑]/g, c => DASH_CHARS[c] || '-');
   return s.replace(/\s+/g, ' ').trim();
@@ -247,6 +251,72 @@ function highlight(text, query) {
   return out;
 }
 
+function encodeFragmentTerm(s) {
+  return encodeURIComponent(s).replace(/-/g, '%2D');
+}
+
+function getWordBoundaries(text) {
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const seg = new Intl.Segmenter('th', { granularity: 'word' });
+    const bounds = [0];
+    for (const part of seg.segment(text)) {
+      bounds.push(part.index + part.segment.length);
+    }
+    return bounds;
+  }
+  const bounds = [0];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ' ') bounds.push(i);
+  }
+  bounds.push(text.length);
+  return bounds;
+}
+
+function buildSourceUrl(sourceUrl, title) {
+  if (!sourceUrl) return '';
+  const base = String(sourceUrl).split('#')[0];
+  const frag = String(title || '')
+    .replace(/[\s.…]*\([^()]+\)\s*$/, '')
+    .replace(/[\s.…-]+$/, '')
+    .replace(/^-+/, '')
+    .trim();
+  if (!frag) return base;
+  if (frag.length <= 200) {
+    return base + '#:~:text=' + encodeFragmentTerm(frag);
+  }
+  const bounds = getWordBoundaries(frag);
+  let endIdx = 130;
+  for (const b of bounds) {
+    if (b <= 135) endIdx = b;
+  }
+  if (endIdx < 30) endIdx = 130;
+  const startTarget = Math.max(endIdx + 10, frag.length - 70);
+  let tailIdx = startTarget;
+  for (const b of bounds) {
+    if (b >= startTarget) {
+      tailIdx = b;
+      break;
+    }
+  }
+  const startPart = frag.slice(0, endIdx).replace(/[\s.…-]+$/, '').trim();
+  const endPart = frag.slice(tailIdx).replace(/^[\s.…-]+/, '').trim();
+  if (!startPart || !endPart || tailIdx <= endIdx) {
+    return base + '#:~:text=' + encodeFragmentTerm(frag.slice(0, 180).trim());
+  }
+  return base + '#:~:text=' + encodeFragmentTerm(startPart) + ',' + encodeFragmentTerm(endPart);
+}
+
+async function copyUrl(url, btn) {
+  try {
+    await navigator.clipboard.writeText(url);
+    const old = btn.textContent;
+    btn.textContent = 'คัดลอกแล้ว ✓';
+    setTimeout(() => btn.textContent = old, 1400);
+  } catch {
+    prompt('คัดลอกลิงก์ PDF:', url);
+  }
+}
+
 function clearQuery() {
   qEl.value = '';
   clearBtn.style.display = 'none';
@@ -294,21 +364,24 @@ function doSearch() {
     return;
   }
 
-  list.innerHTML = matches.slice(0, 200).map(it => `
+  list.innerHTML = matches.slice(0, 200).map(it => {
+    const srcUrl = buildSourceUrl(it.source_url, it.title);
+    return `
     <div class="item">
       <div>
         <div class="title">${highlight(it.title, qVal)}</div>
         <div class="badges">
           <span class="badge yr">ปี ${esc(it.year_be)} (${esc(it.period)})</span>
           ${it.date ? `<span class="badge">${esc(it.date)}</span>` : ''}
-          ${it.source_url ? `<a class="src-link" href="${esc(it.source_url)}" target="_blank" rel="noopener">หน้าเว็บต้นทาง ↗</a>` : ''}
         </div>
       </div>
       <div class="actions">
+        ${srcUrl ? `<a class="btn-src" href="${esc(srcUrl)}" target="_blank" rel="noopener">หน้าเว็บต้นทาง ↗</a>` : ''}
+        <button class="btn-copy" data-url="${esc(it.pdf_url)}" onclick="copyUrl(this.dataset.url, this)">คัดลอกลิงก์</button>
         <a class="btn-pdf" href="${esc(it.pdf_url)}" target="_blank" rel="noopener">เปิด PDF</a>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 
 async function loadData(forceReload = false) {
@@ -323,7 +396,7 @@ async function loadData(forceReload = false) {
     const data = await res.json();
     DATA_UPDATED_AT = data.updated_at || '-';
     ALL_ITEMS = (data.items || []).map(raw => {
-      const title = normalizeText(raw.title);
+      const title = cleanDisplayText(raw.title);
       const year_be = normalizeText(raw.year_be);
       const period = normalizeText(raw.period);
       const date = normalizeText(raw.date);

@@ -93,10 +93,19 @@ def make_searchable_forms(text: str) -> tuple[str, str]:
     return expanded, compact
 
 
+def clean_display_text(text: Any) -> str:
+    """ทำความสะอาดข้อความสำหรับแสดงผลและทำ Text Fragment โดยคงเลขไทยและขีดเดิมของเว็บไว้"""
+    if not isinstance(text, str):
+        text = "" if text is None else str(text)
+    s = ZERO_WIDTH_RE.sub(" ", text)
+    s = unicodedata.normalize("NFC", s).replace("\u0e4d\u0e32", "\u0e33")
+    return WHITESPACE_RE.sub(" ", s).strip()
+
+
 def clean_html_text(raw: str) -> str:
     text = re.sub(r"<[^>]+>", " ", raw)
     text = html_lib.unescape(text)
-    return normalize_text(text)
+    return clean_display_text(text)
 
 
 def fetch_html(url: str, timeout: int = 20) -> str:
@@ -185,7 +194,8 @@ def parse_home_widget(home_html: str) -> tuple[list[dict[str, str]], list[tuple[
     ):
         year_be = str(int(year_ce) + 543)
         period = f"{THAI_MONTHS.get(month, month)} {year_be[2:]}"
-        items.extend(extract_pdf_links(body, HOME_URL, period, year_be))
+        month_url = f"{HOME_URL}news?ym={year_ce}-{month}"
+        items.extend(extract_pdf_links(body, month_url, period, year_be))
 
     more_match = re.search(r'<div\s+id="m-more"[^>]*>(.*?)</div>\s*</div>', widget, flags=re.S)
     more_chunk = more_match.group(1) if more_match else widget
@@ -301,7 +311,7 @@ def read_cache_safe(cache_path: Path = CACHE_FILE) -> dict[str, Any] | None:
         for it in data["items"]:
             if isinstance(it, dict) and it.get("title") and it.get("pdf_url"):
                 valid_items.append({
-                    "title": normalize_text(it.get("title", "")),
+                    "title": clean_display_text(it.get("title", "")),
                     "pdf_url": str(it.get("pdf_url", "")),
                     "date": normalize_text(it.get("date", "")),
                     "period": normalize_text(it.get("period", "")),
@@ -455,7 +465,7 @@ def search_items(
     for raw_it in items:
         if not isinstance(raw_it, dict):
             continue
-        title = normalize_text(raw_it.get("title", ""))
+        title = clean_display_text(raw_it.get("title", ""))
         pdf_url = str(raw_it.get("pdf_url", "") or "").strip()
         if not title or not pdf_url:
             continue
@@ -551,18 +561,17 @@ HTML_PAGE = """<!doctype html>
   .stats { margin:12px 0; font-size:14px; color:var(--mut); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
   .list { display:flex; flex-direction:column; gap:8px; }
   .item { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  @media (max-width:760px){ .item { flex-direction:column; align-items:stretch; } .actions { justify-content:flex-end; flex-wrap:wrap; } }
   .item:hover { border-color:var(--pri); }
   .title { font-size:15px; line-height:1.5; }
   .badges { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; align-items:center; }
   .badge { font-size:12px; padding:2px 8px; border-radius:999px; background:var(--badge-bg); color:var(--badge-txt); }
   .badge.yr { background:var(--yr-bg); color:var(--yr-txt); }
-  .src-link { font-size:12px; color:var(--mut); text-decoration:none; }
-  .src-link:hover { text-decoration:underline; color:var(--pri); }
-  .actions { display:flex; gap:6px; flex-shrink:0; }
+  .actions { display:flex; gap:6px; flex-shrink:0; align-items:center; }
   .btn-pdf { white-space:nowrap; text-decoration:none; background:#dc2626; color:#fff; padding:8px 12px; border-radius:8px; font-size:13px; font-weight:600; }
   .btn-pdf:hover { background:#b91c1c; }
-  .btn-copy { white-space:nowrap; text-decoration:none; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; font-weight:600; }
-  .btn-copy:hover { border-color:var(--pri); }
+  .btn-copy, .btn-src { white-space:nowrap; text-decoration:none; background:var(--chip-bg); color:var(--txt); border:1px solid var(--bd); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; font-weight:600; }
+  .btn-copy:hover, .btn-src:hover { border-color:var(--pri); color:var(--pri); }
   .empty { text-align:center; padding:36px 16px; color:var(--mut); background:var(--card); border:1px dashed var(--bd); border-radius:10px; }
   .dev-sub { font-size:12px; color:var(--mut); margin-top:4px; line-height:1.5; }
   .dev-sub a { color:var(--pri); text-decoration:none; }
@@ -714,6 +723,61 @@ function highlight(text, query) {
   return out;
 }
 
+function encodeFragmentTerm(s) {
+  return encodeURIComponent(s).replace(/-/g, '%2D');
+}
+
+function getWordBoundaries(text) {
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const seg = new Intl.Segmenter('th', { granularity: 'word' });
+    const bounds = [0];
+    for (const part of seg.segment(text)) {
+      bounds.push(part.index + part.segment.length);
+    }
+    return bounds;
+  }
+  const bounds = [0];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ' ') bounds.push(i);
+  }
+  bounds.push(text.length);
+  return bounds;
+}
+
+function buildSourceUrl(sourceUrl, title) {
+  if (!sourceUrl) return '';
+  const base = String(sourceUrl).split('#')[0];
+  const frag = String(title || '')
+    .replace(/[\\s.…]*\\([^()]+\\)\\s*$/, '')
+    .replace(/[\\s.…-]+$/, '')
+    .replace(/^-+/, '')
+    .trim();
+  if (!frag) return base;
+  if (frag.length <= 200) {
+    return base + '#:~:text=' + encodeFragmentTerm(frag);
+  }
+  const bounds = getWordBoundaries(frag);
+  let endIdx = 130;
+  for (const b of bounds) {
+    if (b <= 135) endIdx = b;
+  }
+  if (endIdx < 30) endIdx = 130;
+  const startTarget = Math.max(endIdx + 10, frag.length - 70);
+  let tailIdx = startTarget;
+  for (const b of bounds) {
+    if (b >= startTarget) {
+      tailIdx = b;
+      break;
+    }
+  }
+  const startPart = frag.slice(0, endIdx).replace(/[\\s.…-]+$/, '').trim();
+  const endPart = frag.slice(tailIdx).replace(/^[\\s.…-]+/, '').trim();
+  if (!startPart || !endPart || tailIdx <= endIdx) {
+    return base + '#:~:text=' + encodeFragmentTerm(frag.slice(0, 180).trim());
+  }
+  return base + '#:~:text=' + encodeFragmentTerm(startPart) + ',' + encodeFragmentTerm(endPart);
+}
+
 async function copyUrl(url, btn) {
   try {
     await navigator.clipboard.writeText(url);
@@ -772,21 +836,24 @@ async function doSearch() {
       return;
     }
 
-    list.innerHTML = data.items.map(it => `
+    list.innerHTML = data.items.map(it => {
+      const srcUrl = buildSourceUrl(it.source_url, it.title);
+      return `
       <div class="item">
         <div>
           <div class="title">${highlight(it.title, qEl.value)}</div>
           <div class="badges">
             <span class="badge yr">ปี ${esc(it.year_be)} (${esc(it.period)})</span>
             ${it.date ? `<span class="badge">${esc(it.date)}</span>` : ''}
-            ${it.source_url ? `<a class="src-link" href="${esc(it.source_url)}" target="_blank" rel="noopener">หน้าเว็บต้นทาง ↗</a>` : ''}
           </div>
         </div>
         <div class="actions">
+          ${srcUrl ? `<a class="btn-src" href="${esc(srcUrl)}" target="_blank" rel="noopener">หน้าเว็บต้นทาง ↗</a>` : ''}
+          <button class="btn-copy" data-url="${esc(it.pdf_url)}" onclick="copyUrl(this.dataset.url, this)">คัดลอกลิงก์</button>
           <a class="btn-pdf" href="${esc(it.pdf_url)}" target="_blank" rel="noopener">เปิด PDF</a>
         </div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   } catch (err) {
     document.getElementById('warnBanner').textContent = 'เชื่อมต่อเซิร์ฟเวอร์ค้นหาไม่สำเร็จ: ' + err;
     document.getElementById('warnBanner').style.display = 'block';
